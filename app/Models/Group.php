@@ -9,7 +9,13 @@ class Group extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'group_name',
-    ];
+    public $timestamps = false;
+
+    protected $fillable = ['group_name'];
+
+    public function contacts()
+    {
+        return $this->belongsToMany(Contact::class, 'contact_group', 'group_id', 'contact_id');
+    }
+
 }

@@ -9,6 +9,7 @@ use App\Http\Controllers\GroupController;
 use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\WhatsAppController;
 use App\Http\Controllers\FileController;
+use App\Http\Controllers\GroupContactController;
 
 /*
 |--------------------------------------------------------------------------
@@ -46,6 +47,24 @@ Route::post('contacts', [ContactController::class, 'store']);
 Route::get('groups', [GroupController::class, 'index']);
 
 Route::post('groups', [GroupController::class, 'store']);
+
+Route::get('groups/{id}/contacts', [GroupController::class, 'getContacts']);
+
+Route::put('groups/{id}', [GroupController::class, 'update']);
+
+Route::put('/groups/{id}/contacts', [GroupController::class, 'updateContacts']);
+
+Route::get('/groups/{id}/contacts', [GroupController::class, 'getGroupContacts']);
+
+Route::post('/groups/{groupId}/contacts', [GroupController::class, 'addContactToGroup']);
+
+Route::delete('/groups/{groupId}/contacts/{contactId}', [GroupController::class, 'removeContactFromGroup']);
+
+Route::get('/group-contacts', [GroupContactController::class, 'index']);
+
+Route::post('/group-contacts', [GroupContactController::class, 'store']);
+
+Route::get('/group-contacts/{groupId}/contacts', [GroupContactController::class, 'getContacts']);
 
 Route::get('logout', [UserController::class, 'logout']);
 

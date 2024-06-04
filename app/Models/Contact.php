@@ -9,9 +9,10 @@ class Contact extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'name',
-        'phone',
-        'email',
-    ];
+    protected $fillable = ['name', 'phone', 'email', 'group_id'];
+
+    public function groups()
+    {
+        return $this->belongsToMany(Group::class, 'contact_group', 'contact_id', 'group_id');
+    }
 }
