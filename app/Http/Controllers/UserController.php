@@ -6,13 +6,13 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class UserController extends Controller
 {
-
     public function index()
     {
-        $users = User::select('id', 'firstname', 'lastname', 'telephone', 'email', 'role')
+        $users = User::select('id', 'firstname', 'lastname', 'telephone', 'email', 'role', 'license', 'license_period', 'wa_message_limit', 'email_message_limit', 'access')
             ->get();
         return response()->json(['success' => true, 'data' => $users], 200);
     }
@@ -23,39 +23,49 @@ class UserController extends Controller
             'firstname' => 'required|min:2|max:20',
             'lastname' => 'required|min:2|max:20',
             'telephone' => 'required|min:10|max:30',
-            'email' => 'required|email|unique:users'
+            'email' => 'required|email|unique:users',
+            'password' => 'required|min:6',
+            'license' => 'required|in:trial,premium',
+            'license_period' => 'required|date',
+            'wa_message_limit' => 'required|integer|min:0',
+            'email_message_limit' => 'required|integer|min:0'
         ]);
+
         if ($validated) {
             DB::table('users')->insert([
                 'firstname' => $request->input('firstname'),
                 'lastname' => $request->input('lastname'),
                 'telephone' => $request->input('telephone'),
                 'email' => $request->input('email'),
-                'password' => $request->input('password'),
-                'role' => 'user' // Default role
+                'password' => bcrypt($request->input('password')),
+                'license' => $request->input('license'),
+                'license_period' => $request->input('license_period'),
+                'wa_message_limit' => $request->input('wa_message_limit'),
+                'email_message_limit' => $request->input('email_message_limit'),
+                'role' => 'user', // Default role
+                'access' => json_encode($request->input('access', []))
             ]);
         }
+
+        return response()->json(['success' => true, 'message' => 'User signed up successfully']);
     }
 
     public function login(Request $request)
     {
-
         $email = $request->input('email');
-        $user = User::where('email', $email)->get();
-        $password = $user->value('password');
+        $user = User::where('email', $email)->first();
+        $password = $user->password;
 
-        if (!$user)
+        if (!$user) {
             return response()->json(['success' => false, 'message' => 'Login Fail, no matches in our database']);
-
-        if (Auth::check()) {
-            $user = Auth::user();
-
-            session(['id' => $user->id, 'firstname' => $user->firstname, 'lastname' => $user->lastname, 'telephone' => $user->telephone, 'email' => $user->email]);
-        } else {
-            //return response()->json(['error' => 'Authentication failed'], 401);
         }
 
-        return response()->json(['success' => true, 'message' => 'We\'ve found a match', 'data' => $user[0], 'pass' => $password], 200);
+        if (Auth::attempt(['email' => $email, 'password' => $request->input('password')])) {
+            $user = Auth::user();
+            session(['id' => $user->id, 'firstname' => $user->firstname, 'lastname' => $user->lastname, 'telephone' => $user->telephone, 'email' => $user->email]);
+        }
+
+        return response()->json(['success' => true, 'message' => 'We\'ve found a match', 'data' => $user, 'pass' => $password], 200);
     }
 
     public function logout()
@@ -74,14 +84,14 @@ class UserController extends Controller
             'lastname' => 'required|min:2|max:20',
             'telephone' => 'required|min:10|max:30',
         ]);
-        DB::table('users')->where('id', $user_id)->update([
+        
+        $user->update([
             'firstname' => $request->firstname,
             'lastname' => $request->lastname,
             'telephone' => $request->telephone,
         ]);
-        $user = User::find($user_id);
+
         return response()->json(['success' => true, 'message' => 'Profile updated successfully', 'data' => $user]);
-        
     }
 
     public function update(Request $request, $id)
@@ -92,16 +102,26 @@ class UserController extends Controller
             'firstname' => 'required',
             'lastname' => 'required',
             'telephone' => 'required',
-            'email' => 'required',
+            'email' => 'required|email',
             'role' => 'required|in:user,superadmin',
+            'license' => 'required|in:trial,premium',
+            'license_period' => 'required|date',
+            'wa_message_limit' => 'required|integer|min:0',
+            'email_message_limit' => 'required|integer|min:0',
+            'access' => 'nullable|array',
         ]);
 
-        DB::table('users')->where('id', $id)->update([
+        $user->update([
             'firstname' => $request->firstname,
             'lastname' => $request->lastname,
             'telephone' => $request->telephone,
             'email' => $request->email,
             'role' => $request->role,
+            'license' => $request->license,
+            'license_period' => $request->license_period,
+            'wa_message_limit' => $request->wa_message_limit,
+            'email_message_limit' => $request->email_message_limit,
+            'access' => json_encode($request->access),
         ]);
 
         return response()->json([
@@ -122,5 +142,4 @@ class UserController extends Controller
 
         return response()->json(['success' => true, 'message' => 'User deleted successfully']);
     }
-
 }

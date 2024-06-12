@@ -3,14 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Group;
+use App\Models\User;
 use Illuminate\Http\Request;
 use App\Models\Contact;
 
 class GroupController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $groups = Group::select('id', 'group_name')->get();
+        $userId = $request->query('user_id');
+
+        if ($userId) {
+            $groups = Group::where('user_id', $userId)
+                ->select('id', 'group_name')
+                ->get();
+        } else {
+            $groups = Group::select('id', 'group_name')->get();
+        }
+
         return response()->json(['success' => true, 'data' => $groups], 200);
     }
 
@@ -22,13 +32,15 @@ class GroupController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'group_name' => 'required|string|max:255',
-        ]);
+        $user = User::find($request->input('user_id'));
+        if (!$user) {
+            return response()->json(['error' => 'User not found'], 404);
+        }
 
-        $group = Group::create([
-            'group_name' => $request->group_name,
-        ]);
+        $group = new Group;
+        $group->group_name = $request->input('group_name');
+        $group->user_id = $user->id;
+        $group->save();
 
         if ($request->has('contacts')) {
             $group->contacts()->sync($request->contacts);
@@ -122,5 +134,42 @@ class GroupController extends Controller
         $group->contacts()->detach($contact);
 
         return response()->json(['message' => 'Contact removed from group'], 200);
+    }
+
+    public function bulkUpload(Request $request)
+    {
+        $data = $request->input('data');
+        $userId = $request->input('user_id');
+        
+        $user = User::find($userId);
+        if (!$user) {
+            return response()->json(['error' => 'User not found'], 404);
+        }
+        
+        $updatedGroups = [];
+        
+        foreach ($data as $groupData) {
+            $group_name = $groupData['group_name'];
+        
+            if (empty($group_name)) {
+                continue;
+            }
+        
+            $group = Group::where('group_name', $group_name)
+                ->where('user_id', $user->id)
+                ->first();
+        
+            if (!$group) {
+                $group = new Group;
+                $group->group_name = $group_name;
+                $group->user_id = $user->id;
+                $group->save();
+            } else {
+            }
+        
+            $updatedGroups[] = $group;
+        }
+        
+        return response()->json(['success' => true, 'data' => $updatedGroups], 200);
     }
 }

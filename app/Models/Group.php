@@ -11,7 +11,7 @@ class Group extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['group_name'];
+    protected $fillable = ['group_name', 'user_id'];
 
     public function contacts()
     {

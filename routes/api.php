@@ -10,6 +10,7 @@ use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\WhatsAppController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\GroupContactController;
+use App\Http\Controllers\ReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -44,9 +45,17 @@ Route::get('contacts', [ContactController::class, 'index']);
 
 Route::post('contacts', [ContactController::class, 'store']);
 
+Route::put('contacts/bulk', [ContactController::class, 'bulkUpload']);
+
+Route::post('contacts/bulk', [ContactController::class, 'bulkUpload']);
+
 Route::get('groups', [GroupController::class, 'index']);
 
 Route::post('groups', [GroupController::class, 'store']);
+
+Route::put('/groups/bulk-upload', [GroupController::class, 'bulkUpload']);
+
+Route::post('groups/bulk', [GroupController::class, 'bulkUpload']);
 
 Route::get('groups/{id}/contacts', [GroupController::class, 'getContacts']);
 
@@ -65,6 +74,10 @@ Route::get('/group-contacts', [GroupContactController::class, 'index']);
 Route::post('/group-contacts', [GroupContactController::class, 'store']);
 
 Route::get('/group-contacts/{groupId}/contacts', [GroupContactController::class, 'getContacts']);
+
+Route::get('/reports', [ReportController::class, 'index']);
+
+Route::post('/reports', [ReportController::class, 'store']);
 
 Route::get('logout', [UserController::class, 'logout']);
 
