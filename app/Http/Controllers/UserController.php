@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
@@ -52,20 +53,36 @@ class UserController extends Controller
 
     public function login(Request $request)
     {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
+
         $email = $request->input('email');
+        $password = $request->input('password');
+
         $user = User::where('email', $email)->first();
-        $password = $user->password;
 
         if (!$user) {
-            return response()->json(['success' => false, 'message' => 'Login Fail, no matches in our database']);
+            return response()->json(['success' => false, 'message' => 'Email tidak ditemukan'], 404);
         }
 
-        if (Auth::attempt(['email' => $email, 'password' => $request->input('password')])) {
-            $user = Auth::user();
-            session(['id' => $user->id, 'firstname' => $user->firstname, 'lastname' => $user->lastname, 'telephone' => $user->telephone, 'email' => $user->email]);
+        if (!Hash::check($password, $user->password)) {
+            return response()->json(['success' => false, 'message' => 'Password salah'], 401);
         }
 
-        return response()->json(['success' => true, 'message' => 'We\'ve found a match', 'data' => $user, 'pass' => $password], 200);
+        Auth::login($user);
+
+        $responseData = [
+            'id' => $user->id,
+            'firstname' => $user->firstname,
+            'lastname' => $user->lastname,
+            'telephone' => $user->telephone,
+            'email' => $user->email,
+            'role' => $user->role,
+        ];
+
+        return response()->json(['success' => true, 'message' => 'Login berhasil', 'data' => $responseData], 200);
     }
 
     public function logout()
