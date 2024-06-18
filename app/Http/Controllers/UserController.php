@@ -20,69 +20,80 @@ class UserController extends Controller
 
     public function signup(Request $request)
     {
-        $validated = $request->validate([
-            'firstname' => 'required|min:2|max:20',
-            'lastname' => 'required|min:2|max:20',
-            'telephone' => 'required|min:10|max:30',
-            'email' => 'required|email|unique:users',
-            'password' => 'required|min:6',
-            'license' => 'required|in:trial,premium',
-            'license_period' => 'required|date',
-            'wa_message_limit' => 'required|integer|min:0',
-            'email_message_limit' => 'required|integer|min:0'
-        ]);
+    $validated = $request->validate([
+        'firstname' => 'required|min:2|max:20',
+        'lastname' => 'required|min:2|max:20',
+        'telephone' => 'required|min:10|max:30',
+        'email' => 'required|email|unique:users',
+        'password' => 'required|min:6',
+        'license' => 'required|in:trial,premium',
+        'license_period' => 'required|date',
+        'wa_message_limit' => 'required|integer|min:0',
+        'email_message_limit' => 'required|integer|min:0',
+        'role' => 'required|min:2|max:20'
+    ]);
 
-        if ($validated) {
-            DB::table('users')->insert([
-                'firstname' => $request->input('firstname'),
-                'lastname' => $request->input('lastname'),
-                'telephone' => $request->input('telephone'),
-                'email' => $request->input('email'),
-                'password' => bcrypt($request->input('password')),
-                'license' => $request->input('license'),
-                'license_period' => $request->input('license_period'),
-                'wa_message_limit' => $request->input('wa_message_limit'),
-                'email_message_limit' => $request->input('email_message_limit'),
-                'role' => 'user', // Default role
-                'access' => json_encode($request->input('access', []))
-            ]);
-        }
+    if ($validated) {
+        User::create([
+            'firstname' => $request->input('firstname'),
+            'lastname' => $request->input('lastname'),
+            'telephone' => $request->input('telephone'),
+            'email' => $request->input('email'),
+            'password' => Hash::make($request->input('password')),
+            'license' => $request->input('license'),
+            'license_period' => $request->input('license_period'),
+            'wa_message_limit' => $request->input('wa_message_limit'),
+            'email_message_limit' => $request->input('email_message_limit'),
+            'role' => $request->input('role'),
+            'access' => json_encode($request->input('access', []))
+        ]);
 
         return response()->json(['success' => true, 'message' => 'User signed up successfully']);
     }
 
+    return response()->json(['success' => false, 'message' => 'Validation failed'], 422);
+    }
+
     public function login(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
+    $request->validate([
+        'email' => 'required|email',
+        'password' => 'required',
+    ]);
 
-        $email = $request->input('email');
-        $password = $request->input('password');
+    $email = $request->input('email');
+    $password = $request->input('password');
 
-        $user = User::where('email', $email)->first();
+    Log::info('Login attempt', ['email' => $email]);
 
-        if (!$user) {
-            return response()->json(['success' => false, 'message' => 'Email tidak ditemukan'], 404);
-        }
+    $user = User::where('email', $email)->first();
 
-        if (!Hash::check($password, $user->password)) {
-            return response()->json(['success' => false, 'message' => 'Password salah'], 401);
-        }
+    if (!$user) {
+        Log::warning('Login failed: email not found', ['email' => $email]);
+        return response()->json(['success' => false, 'message' => 'Email tidak ditemukan'], 404);
+    }
 
-        Auth::login($user);
+    Log::info('User found', ['email' => $user->email]);
 
-        $responseData = [
-            'id' => $user->id,
-            'firstname' => $user->firstname,
-            'lastname' => $user->lastname,
-            'telephone' => $user->telephone,
-            'email' => $user->email,
-            'role' => $user->role,
-        ];
+    if (!Hash::check($password, $user->password)) {
+        Log::warning('Login failed: password mismatch', ['email' => $email]);
+        return response()->json(['success' => false, 'message' => 'Password salah'], 401);
+    }
 
-        return response()->json(['success' => true, 'message' => 'Login berhasil', 'data' => $responseData], 200);
+    Auth::login($user);
+
+    $responseData = [
+        'id' => $user->id,
+        'firstname' => $user->firstname,
+        'lastname' => $user->lastname,
+        'telephone' => $user->telephone,
+        'email' => $user->email,
+        'role' => $user->role,
+    ];
+
+    Log::info('Login successful', ['email' => $email]);
+
+    return response()->json(['success' => true, 'message' => 'Login berhasil', 'data' => $responseData], 200);
     }
 
     public function logout()

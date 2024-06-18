@@ -18,10 +18,11 @@ class User extends Authenticatable
         'email',
         'password',
         'license',
-        'license_period', // Add this line
-        'wa_message_limit', // Add this line
-        'email_message_limit', // Add this line
-        'access'
+        'license_period',
+        'wa_message_limit',
+        'email_message_limit',
+        'access',
+        'role'
     ];
 
     protected $hidden = [
@@ -34,7 +35,7 @@ class User extends Authenticatable
         'access' => 'array',
     ];
 
-    public $timestamps = false;  // Disable timestamps
+    public $timestamps = false;
 
     public function rents()
     {
