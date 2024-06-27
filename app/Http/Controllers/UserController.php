@@ -89,6 +89,10 @@ class UserController extends Controller
         'telephone' => $user->telephone,
         'email' => $user->email,
         'role' => $user->role,
+        'license' => $user->license,
+        'access' => $user->access,
+        'wa_message_limit' => $user->wa_message_limit,
+        'email_message_limit' => $user->email_message_limit,
     ];
 
     Log::info('Login successful', ['email' => $email]);
