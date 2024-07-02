@@ -22,7 +22,8 @@ class User extends Authenticatable
         'wa_message_limit',
         'email_message_limit',
         'access',
-        'role'
+        'role',
+        'verification_code'
     ];
 
     protected $hidden = [

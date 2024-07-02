@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\VerificationMail;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Redirect;
 
 class UserController extends Controller
 {
@@ -54,35 +59,90 @@ class UserController extends Controller
     return response()->json(['success' => false, 'message' => 'Validation failed'], 422);
     }
 
+    public function sendVerificationEmail(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        if ($user->email_verified_at) {
+            return response()->json(['success' => false, 'message' => 'Email already verified'], 422);
+        }
+
+        $verificationCode = Str::random(60);
+        $user->verification_code = $verificationCode;
+        $user->save();
+
+        try {
+            \Log::info('Sending email to: ' . $user->email);
+            Mail::to($user->email)->send(new \App\Mail\VerificationMail($user, $verificationCode));
+            \Log::info('Email sent successfully to: ' . $user->email);
+            return response()->json(['success' => true, 'message' => 'Verification email sent']);
+        } catch (\Exception $e) {
+            \Log::error('Failed to send email: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Failed to send verification email'], 500);
+        }
+    }
+
+    public function verifyEmail(Request $request, $verificationCode)
+    {
+        $user = User::where('verification_code', $verificationCode)->first();
+
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Invalid verification code'], 404);
+        }
+
+        if ($user->email_verified_at) {
+            return response()->json(['success' => false, 'message' => 'Email already verified'], 422);
+        }
+
+        $user->email_verified_at = Carbon::now();
+        $user->verification_code = null;
+        $user->save();
+
+        return Redirect::to('https://pawarta.awandigital.id/login')->with('success', 'Email berhasil diverifikasi. Silakan login.');
+    }
+
     public function login(Request $request)
     {
-    $request->validate([
-        'email' => 'required|email',
-        'password' => 'required',
-    ]);
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
 
-    $email = $request->input('email');
-    $password = $request->input('password');
+        $email = $request->input('email');
+        $password = $request->input('password');
 
-    Log::info('Login attempt', ['email' => $email]);
+        Log::info('Login attempt', ['email' => $email]);
 
-    $user = User::where('email', $email)->first();
+        $user = User::where('email', $email)->first();
 
-    if (!$user) {
+        if (!$user) {
         Log::warning('Login failed: email not found', ['email' => $email]);
         return response()->json(['success' => false, 'message' => 'Email tidak ditemukan'], 404);
-    }
+        }
 
-    Log::info('User found', ['email' => $user->email]);
+        Log::info('User found', ['email' => $user->email]);
 
-    if (!Hash::check($password, $user->password)) {
+        if (!Hash::check($password, $user->password)) {
         Log::warning('Login failed: password mismatch', ['email' => $email]);
         return response()->json(['success' => false, 'message' => 'Password salah'], 401);
-    }
+        }
 
-    Auth::login($user);
+        if (is_null($user->email_verified_at)) {
+        Log::warning('Login failed: email not verified', ['email' => $email]);
+        return response()->json(['success' => false, 'message' => 'Akun belum diverifikasi. Silakan verifikasi email Anda.'], 403);
+        }
 
-    $responseData = [
+        Auth::login($user);
+
+        $responseData = [
         'id' => $user->id,
         'firstname' => $user->firstname,
         'lastname' => $user->lastname,
@@ -93,11 +153,11 @@ class UserController extends Controller
         'access' => $user->access,
         'wa_message_limit' => $user->wa_message_limit,
         'email_message_limit' => $user->email_message_limit,
-    ];
+        ];
 
-    Log::info('Login successful', ['email' => $email]);
+        Log::info('Login successful', ['email' => $email]);
 
-    return response()->json(['success' => true, 'message' => 'Login berhasil', 'data' => $responseData], 200);
+        return response()->json(['success' => true, 'message' => 'Login berhasil', 'data' => $responseData], 200);
     }
 
     public function logout()
@@ -107,16 +167,85 @@ class UserController extends Controller
         return response()->json(['message' => 'Logout successful']);
     }
 
+    public function getUserStats()
+    {
+        $totalUsers = User::count();
+        $trialUsers = User::where('license', 'trial')->count();
+        $premiumUsers = User::where('license', 'premium')->count();
+        $unverifiedUsers = User::whereNull('email_verified_at')->count();
+
+        return response()->json([
+            'totalUsers' => $totalUsers,
+            'trialUsers' => $trialUsers,
+            'premiumUsers' => $premiumUsers,
+            'unverifiedUsers' => $unverifiedUsers,
+        ]);
+    }
+
+    public function getDailyVerificationData()
+    {
+        $startDate = Carbon::now()->startOfDay(); // Awal hari ini (00:00:00)
+        $endDate = Carbon::now()->endOfDay();     // Akhir hari ini (23:59:59)
+
+        $verificationData = User::select(
+            DB::raw('DATE(created_at) as date'),
+            DB::raw('count(*) as total'),
+            DB::raw('count(case when email_verified_at is null then 1 end) as unverified'),
+            DB::raw('count(case when email_verified_at is not null then 1 end) as verified')
+        )
+        ->whereBetween('created_at', [$startDate, $endDate])
+        ->groupBy(DB::raw('DATE(created_at)'))
+        ->orderBy('date')
+        ->get();
+
+        $labels = $verificationData->pluck('date');
+        $unverified = $verificationData->pluck('unverified');
+        $verified = $verificationData->pluck('verified');
+
+        return response()->json([
+            'labels' => $labels,
+            'unverified' => $unverified,
+            'verified' => $verified,
+        ]);
+    }
+
+    public function getDailyLicenseData()
+    {
+        $startDate = Carbon::now()->startOfDay(); // Awal hari ini (00:00:00)
+        $endDate = Carbon::now()->endOfDay();     // Akhir hari ini (23:59:59)
+
+        $licenseData = User::select(
+            DB::raw('DATE(created_at) as date'),
+            DB::raw('count(*) as total'),
+            DB::raw('count(case when license = \'trial\' then 1 end) as trial'),
+            DB::raw('count(case when license = \'premium\' then 1 end) as premium')
+        )
+        ->whereBetween('created_at', [$startDate, $endDate])
+        ->groupBy(DB::raw('DATE(created_at)'))
+        ->orderBy('date')
+        ->get();
+
+        $labels = $licenseData->pluck('date');
+        $trial = $licenseData->pluck('trial');
+        $premium = $licenseData->pluck('premium');
+
+        return response()->json([
+            'labels' => $labels,
+            'trial' => $trial,
+            'premium' => $premium,
+        ]);
+    }
+
     public function updateProfile(Request $request, $user_id)
     {
         $user = User::find($user_id);
-        
+
         $validated = $request->validate([
             'firstname' => 'required|min:2|max:20',
             'lastname' => 'required|min:2|max:20',
             'telephone' => 'required|min:10|max:30',
         ]);
-        
+
         $user->update([
             'firstname' => $request->firstname,
             'lastname' => $request->lastname,

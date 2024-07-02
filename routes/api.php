@@ -41,6 +41,12 @@ Route::post('login', [UserController::class, 'login']);
 
 Route::get('users', [UserController::class, 'index']);
 
+Route::get('user-stats', [UserController::class, 'getUserStats']);
+
+Route::get('daily-verification-data', [UserController::class, 'getDailyVerificationData']);
+
+Route::get('daily-license-data', [UserController::class, 'getDailyLicenseData']);
+
 Route::get('contacts', [ContactController::class, 'index']);
 
 Route::post('contacts', [ContactController::class, 'store']);
@@ -82,6 +88,9 @@ Route::post('/reports', [ReportController::class, 'store']);
 Route::get('logout', [UserController::class, 'logout']);
 
 Route::get('rents', [RentController::class, 'index']);
+
+Route::post('send-verification-email', [UserController::class, 'sendVerificationEmail']);
+Route::get('/verify-email/{verificationCode}', [UserController::class, 'verifyEmail']);
 
 Route::put('/user/{user_id}', [UserController::class, 'updateProfile']);
 
