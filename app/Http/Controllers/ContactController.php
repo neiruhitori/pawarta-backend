@@ -76,9 +76,7 @@ class ContactController extends Controller
         if (!$contact) {
             return response()->json(['success' => false, 'message' => 'Contact not found'], 404);
         }
-
         $contact->delete();
-
         return response()->json(['success' => true, 'message' => 'Contact deleted successfully']);
     }
 
@@ -86,37 +84,44 @@ class ContactController extends Controller
     {
         $data = $request->input('data');
         $userId = $request->input('user_id');
-    
+
         $user = User::find($userId);
         if (!$user) {
             return response()->json(['error' => 'User not found'], 404);
         }
-    
+
         $createdContacts = [];
-    
-        foreach ($data as $contactData) {
-            $csvData = explode(',', $contactData['name,phone,email']);
-    
-            if (count($csvData) < 3) {
-                continue;
+        $createdGroups = [];
+
+        foreach ($data as $item) {
+            if (isset($item['name']) && isset($item['phone']) && isset($item['email'])) {
+                // Processing contacts
+                $contact = new Contact;
+                $contact->name = $item['name'];
+                $contact->phone = $item['phone'];
+                $contact->email = $item['email'];
+                $contact->user_id = $user->id;
+                $contact->save();
+
+                $createdContacts[] = $contact;
+            } elseif (isset($item['group_name']) && isset($item['contact_ids'])) {
+                $group = new Group;
+                $group->name = $item['group_name'];
+                $group->user_id = $user->id;
+                $group->save();
+
+                $contactIds = explode(',', $item['contact_ids']);
+                $group->contacts()->attach($contactIds);
+
+                $createdGroups[] = $group;
             }
-    
-            list($name, $phone, $email) = $csvData;
-    
-            if (empty($name) || empty($phone) || empty($email)) {
-                continue;
-            }
-    
-            $contact = new Contact;
-            $contact->name = $name;
-            $contact->phone = $phone;
-            $contact->email = $email;
-            $contact->user_id = $user->id;
-            $contact->save();
-    
-            $createdContacts[] = $contact;
         }
-    
-        return response()->json(['success' => true, 'data' => $createdContacts], 201);
+
+        return response()->json([
+            'success' => true,
+            'contacts' => $createdContacts,
+            'groups' => $createdGroups
+        ], 201);
     }
+
 }

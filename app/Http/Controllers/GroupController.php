@@ -140,36 +140,30 @@ class GroupController extends Controller
     {
         $data = $request->input('data');
         $userId = $request->input('user_id');
-        
+
         $user = User::find($userId);
         if (!$user) {
             return response()->json(['error' => 'User not found'], 404);
         }
-        
-        $updatedGroups = [];
-        
-        foreach ($data as $groupData) {
-            $group_name = $groupData['group_name'];
-        
-            if (empty($group_name)) {
-                continue;
-            }
-        
-            $group = Group::where('group_name', $group_name)
-                ->where('user_id', $user->id)
-                ->first();
-        
-            if (!$group) {
+
+        $createdGroups = [];
+
+        foreach ($data as $item) {
+            if (isset($item['group_name'])) {
+                // Processing groups
                 $group = new Group;
-                $group->group_name = $group_name;
+                $group->group_name = $item['group_name'];
                 $group->user_id = $user->id;
                 $group->save();
-            } else {
+
+                $createdGroups[] = $group;
             }
-        
-            $updatedGroups[] = $group;
         }
-        
-        return response()->json(['success' => true, 'data' => $updatedGroups], 200);
+
+        return response()->json([
+            'success' => true,
+            'groups' => $createdGroups
+        ], 201);
     }
+
 }

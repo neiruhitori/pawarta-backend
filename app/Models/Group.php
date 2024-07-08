@@ -18,4 +18,9 @@ class Group extends Model
         return $this->belongsToMany(Contact::class, 'contact_group', 'group_id', 'contact_id');
     }
 
+    public function contactCount()
+    {
+        return $this->contacts()->count();
+    }
+
 }
