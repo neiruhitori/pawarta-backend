@@ -13,6 +13,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RentController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\EmailController;
+use App\Http\Controllers\EmailReportController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -56,6 +57,12 @@ Route::get('/group-contacts/{groupId}/contacts', [GroupContactController::class,
 
 Route::get('/reports', [ReportController::class, 'index']);
 Route::post('/reports', [ReportController::class, 'store']);
+
+Route::get('email-reports', [EmailReportController::class, 'index']);
+Route::get('email-reports/{id}', [EmailReportController::class, 'show']);
+Route::post('email-reports', [EmailReportController::class, 'store']);
+Route::put('email-reports/{id}', [EmailReportController::class, 'update']);
+Route::delete('email-reports/{id}', [EmailReportController::class, 'destroy']);
 
 Route::post('/send-email', [EmailController::class, 'sendEmail']);
 
