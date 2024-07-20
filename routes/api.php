@@ -14,6 +14,8 @@ use App\Http\Controllers\RentController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EmailReportController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\ResetPasswordController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -65,6 +67,16 @@ Route::put('email-reports/{id}', [EmailReportController::class, 'update']);
 Route::delete('email-reports/{id}', [EmailReportController::class, 'destroy']);
 
 Route::post('/send-email', [EmailController::class, 'sendEmail']);
+
+Route::post('forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail']);
+
+Route::get('/reset-password', function (Request $request) {
+    $token = $request->query('token');
+    $email = $request->query('email');
+
+    return redirect()->away('http://localhost:3000/reset-password?token=' . $token . '&email=' . urlencode($email));
+});
+Route::post('/reset-password', [ResetPasswordController::class, 'reset'])->name('password.reset');
 
 Route::post('/generate-qr', [QrCodeController::class, 'generate']);
 Route::post('/upload', [FileController::class, 'upload']);
