@@ -74,7 +74,7 @@ Route::get('/reset-password', function (Request $request) {
     $token = $request->query('token');
     $email = $request->query('email');
 
-    return redirect()->away('http://localhost:3000/reset-password?token=' . $token . '&email=' . urlencode($email));
+    return redirect()->away('http://pawarta.awandigital.id/reset-password?token=' . $token . '&email=' . urlencode($email));
 });
 Route::post('/reset-password', [ResetPasswordController::class, 'reset'])->name('password.reset');
 
