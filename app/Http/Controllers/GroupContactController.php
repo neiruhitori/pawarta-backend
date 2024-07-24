@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\GroupContact;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\Group;
 
 class GroupContactController extends Controller
 {
     public function index()
     {
-        return GroupContact::all();
+        $groupContacts = DB::table('contact_group')->get();
+        return response()->json($groupContacts);
     }
 
     public function store(Request $request)
@@ -20,12 +21,14 @@ class GroupContactController extends Controller
             'contact_id' => 'required|exists:contacts,id',
         ]);
 
-        $groupContact = GroupContact::create([
+        $groupContactId = DB::table('contact_group')->insertGetId([
             'group_id' => $request->group_id,
             'contact_id' => $request->contact_id,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
-        return response()->json($groupContact, 201);
+        return response()->json(['id' => $groupContactId], 201);
     }
 
     public function getContacts($groupId)
@@ -38,6 +41,4 @@ class GroupContactController extends Controller
 
         return response()->json(['data' => $group->contacts], 200);
     }
-
 }
-
