@@ -15,6 +15,7 @@ class EmailReport extends Model
         'name',
         'status',
         'user_id',
+        'timestamp',
     ];
 
     public $timestamps = false; // Nonaktifkan timestamps

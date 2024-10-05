@@ -112,8 +112,8 @@ class UserController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+        'email' => 'required|email',
+        'password' => 'required',
         ]);
 
         $email = $request->input('email');
@@ -124,35 +124,45 @@ class UserController extends Controller
         $user = User::where('email', $email)->first();
 
         if (!$user) {
-        Log::warning('Login failed: email not found', ['email' => $email]);
-        return response()->json(['success' => false, 'message' => 'Email tidak ditemukan'], 404);
+            Log::warning('Login failed: email not found', ['email' => $email]);
+            return response()->json(['success' => false, 'message' => 'Email tidak ditemukan'], 404);
         }
 
         Log::info('User found', ['email' => $user->email]);
 
         if (!Hash::check($password, $user->password)) {
-        Log::warning('Login failed: password mismatch', ['email' => $email]);
-        return response()->json(['success' => false, 'message' => 'Password salah'], 401);
+            Log::warning('Login failed: password mismatch', ['email' => $email]);
+            return response()->json(['success' => false, 'message' => 'Password salah'], 401);
         }
 
         if (is_null($user->email_verified_at)) {
-        Log::warning('Login failed: email not verified', ['email' => $email]);
-        return response()->json(['success' => false, 'message' => 'Akun belum diverifikasi. Silakan verifikasi email Anda.'], 403);
+            Log::warning('Login failed: email not verified', ['email' => $email]);
+            return response()->json(['success' => false, 'message' => 'Akun belum diverifikasi. Silakan verifikasi email Anda.'], 403);
         }
 
         Auth::login($user);
 
+        $token = Str::random(60);
+
+        DB::table('user_tokens')->insert([
+            'user_id' => $user->id,
+            'token' => hash('sha256', $token),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $responseData = [
-        'id' => $user->id,
-        'firstname' => $user->firstname,
-        'lastname' => $user->lastname,
-        'telephone' => $user->telephone,
-        'email' => $user->email,
-        'role' => $user->role,
-        'license' => $user->license,
-        'access' => $user->access,
-        'wa_message_limit' => $user->wa_message_limit,
-        'email_message_limit' => $user->email_message_limit,
+            'id' => $user->id,
+            'firstname' => $user->firstname,
+            'lastname' => $user->lastname,
+            'telephone' => $user->telephone,
+            'email' => $user->email,
+            'role' => $user->role,
+            'license' => $user->license,
+            'access' => $user->access,
+            'wa_message_limit' => $user->wa_message_limit,
+            'email_message_limit' => $user->email_message_limit,
+            'token' => $token,
         ];
 
         Log::info('Login successful', ['email' => $email]);
@@ -303,4 +313,27 @@ class UserController extends Controller
 
         return response()->json(['success' => true, 'message' => 'User deleted successfully']);
     }
+
+    public function getApiKey(Request $request)
+    {
+        $user = Auth::user();
+
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Token tidak valid'], 401);
+        }
+
+        \Log::info('User ID: ' . $user->id); // Log ID pengguna untuk debugging
+
+        $tokenData = DB::table('user_tokens')
+                        ->where('user_id', $user->id)
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+
+        if (!$tokenData) {
+            return response()->json(['success' => false, 'message' => 'API key tidak ditemukan'], 404);
+        }
+
+        return response()->json(['success' => true, 'api_key' => $tokenData->token], 200);
+    }
+
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\EmailReport;
 use App\Models\User;
+use Carbon\Carbon;
 
 class EmailReportController extends Controller
 {
@@ -42,11 +43,13 @@ class EmailReportController extends Controller
                 'name' => $report['name'],
                 'status' => $report['status'],
                 'user_id' => $report['user_id'],
+                'timestamp' => Carbon::now('Asia/Jakarta')->toDateTimeString(), // Menambahkan timestamp WIB
             ]);
         }
 
         return response()->json('Email reports created!');
     }
+
 
     public function show($id)
     {

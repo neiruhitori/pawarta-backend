@@ -16,6 +16,7 @@ use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EmailReportController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\ApiKeyController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -33,6 +34,7 @@ Route::put('users/{id}', [UserController::class, 'update']);
 Route::get('logout', [UserController::class, 'logout']);
 Route::post('send-verification-email', [UserController::class, 'sendVerificationEmail']);
 Route::get('/verify-email/{verificationCode}', [UserController::class, 'verifyEmail']);
+Route::middleware('token.auth')->get('/get-api-key', [UserController::class, 'getApiKey']);
 
 Route::get('contacts', [ContactController::class, 'index']);
 Route::post('contacts', [ContactController::class, 'store']);

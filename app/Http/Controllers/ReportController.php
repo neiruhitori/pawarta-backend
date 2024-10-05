@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class ReportController extends Controller
 {
@@ -32,12 +33,12 @@ class ReportController extends Controller
         }
 
         foreach ($reports as $report) {
+            $report['timestamp'] = Carbon::now('Asia/Jakarta')->toDateTimeString();
             Report::create($report);
         }
 
         return response()->json(['message' => 'Reports received successfully'], 201);
     }
-
 
     public function show($id)
     {
