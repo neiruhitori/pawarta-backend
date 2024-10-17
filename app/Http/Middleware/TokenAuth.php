@@ -10,10 +10,16 @@ class TokenAuth
 {
     public function handle(Request $request, Closure $next)
     {
-        $token = $request->header('Authorization');
+        $authorizationHeader = $request->header('Authorization');
 
-        if (!$token) {
+        if (!$authorizationHeader) {
             return response()->json(['success' => false, 'message' => 'Token tidak ditemukan'], 401);
+        }
+
+        if (preg_match('/Bearer\s(\S+)/', $authorizationHeader, $matches)) {
+            $token = $matches[1];
+        } else {
+            return response()->json(['success' => false, 'message' => 'Format Authorization tidak valid'], 401);
         }
 
         $tokenExists = DB::table('user_tokens')->where('token', $token)->exists();

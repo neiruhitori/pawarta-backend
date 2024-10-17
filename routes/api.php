@@ -34,6 +34,8 @@ Route::put('users/{id}', [UserController::class, 'update']);
 Route::get('logout', [UserController::class, 'logout']);
 Route::post('send-verification-email', [UserController::class, 'sendVerificationEmail']);
 Route::get('/verify-email/{verificationCode}', [UserController::class, 'verifyEmail']);
+Route::get('/get-user-token', [UserController::class, 'getToken']);
+
 Route::middleware('token.auth')->get('/get-api-key', [UserController::class, 'getApiKey']);
 
 Route::get('contacts', [ContactController::class, 'index']);
@@ -86,3 +88,7 @@ Route::post('/upload', [FileController::class, 'upload']);
 Route::middleware(['cors'])->group(function () {
     Route::post('/send-bulk-message', [MessageController::class, 'sendBulkMessage']);
 });
+Route::post('/send-test-message', [MessageController::class, 'sendTestMessage']);
+Route::post('/update-user-template', [MessageController::class, 'updateUserTemplate']);
+Route::get('/get-user-template/{userId}', [MessageController::class, 'getUserTemplate']);
+Route::post('/send-message-template', [MessageController::class, 'sendMessageWithTemplate']);
