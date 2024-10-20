@@ -52,7 +52,7 @@ class MessageController extends Controller
 
                 Log::info('Sending payload', $payload);
 
-                $response = Http::post('http://128.199.217.52/send-message', $payload);
+                $response = Http::post('https://blastengine.awandigital.id/send-message', $payload);
                 Log::info('Response from send-message', $response->json());
 
                 usleep($delay * 1000);
@@ -122,7 +122,7 @@ class MessageController extends Controller
 
             Log::info('Sending test message', $payload);
 
-            $response = Http::post('http://128.199.217.52/send-message', $payload);
+            $response = Http::post('https://blastengine.awandigital.id/send-message', $payload);
             $responseData = $response->json();
 
             Log::info('Response from test message', $responseData);
@@ -333,7 +333,7 @@ class MessageController extends Controller
             Log::info('Sending message with template', $payload);
 
             // Kirim pesan menggunakan HTTP request ke service WhatsApp
-            $response = Http::post('http://128.199.217.52/send-message', $payload);
+            $response = Http::post('https://blastengine.awandigital.id/send-message', $payload);
             $responseData = $response->json();
 
             Log::info('Response from send-message', $responseData);
