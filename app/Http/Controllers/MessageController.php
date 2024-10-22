@@ -304,21 +304,22 @@ class MessageController extends Controller
 
             // Ambil data request
             $phoneNumber = $request->input('phone_number');
-            $namaPelanggan = $request->input('nama_pelanggan');
-            $namaBranch = $request->input('nama_branch');
-            $kodeBooking = $request->input('kode_booking');
-            $tanggal = $request->input('tanggal');
-            $perkiraanJam = $request->input('perkiraan_jam');
-            $namaLayanan = $request->input('nama_layanan');
-            $lokasi = $request->input('lokasi');
+            $namaPelanggan = $request->input('name');
+            $namaBranch = $request->input('branch_name');
+            $kodeBooking = $request->input('booking_code');
+            $tanggal = $request->input('appointment_date');
+            $startTime = $request->input('start_time');
+            $endTime = $request->input('end_time');
+            $namaLayanan = $request->input('service_name');
+            $lokasi = $request->input('address');
             $branchId = $request->input('branch_id');
             $id = $request->input('id');
             $linkBranch = $request->input('link_branch');
 
             // Format pesan berdasarkan template
             $message = str_replace(
-                ['{nama-pelanggan}', '{nama-branch}', '{kode-booking}', '{tanggal}', '{perkiraan-jam}', '{nama-layanan}', '{lokasi}', '{branch-id}', '{id}', '{link-branch}'],
-                [$namaPelanggan, $namaBranch, $kodeBooking, $tanggal, $perkiraanJam, $namaLayanan, $lokasi, $branchId, $id, $linkBranch],
+                ['{nama-pelanggan}', '{nama-branch}', '{kode-booking}', '{tanggal}', '{jam-mulai}', '{jam-berakhir}', '{nama-layanan}', '{alamat}', '{branch-id}', '{id}', '{link-branch}'],
+                [$namaPelanggan, $namaBranch, $kodeBooking, $tanggal, $startTime, $endTime, $namaLayanan, $lokasi, $branchId, $id, $linkBranch],
                 $template->preview_template
             );
 
