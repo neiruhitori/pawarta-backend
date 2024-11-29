@@ -312,14 +312,13 @@ class MessageController extends Controller
             $endTime = $request->input('end_time');
             $namaLayanan = $request->input('service_name');
             $lokasi = $request->input('address');
-            $branchId = $request->input('branch_id');
-            $id = $request->input('id');
+            $bookingStatus = $request->input('booking_status');
             $linkBranch = $request->input('link_branch');
 
             // Format pesan berdasarkan template
             $message = str_replace(
-                ['{nama-pelanggan}', '{nama-branch}', '{kode-booking}', '{tanggal}', '{jam-mulai}', '{jam-berakhir}', '{nama-layanan}', '{alamat}', '{branch-id}', '{id}', '{link-branch}'],
-                [$namaPelanggan, $namaBranch, $kodeBooking, $tanggal, $startTime, $endTime, $namaLayanan, $lokasi, $branchId, $id, $linkBranch],
+                ['{nama-pelanggan}', '{nama-branch}', '{kode-booking}', '{tanggal}', '{jam-mulai}', '{jam-berakhir}', '{nama-layanan}', '{alamat}', '{booking-status}', '{link-branch}'],
+                [$namaPelanggan, $namaBranch, $kodeBooking, $tanggal, $startTime, $endTime, $namaLayanan, $lokasi, $bookingStatus, $linkBranch],
                 $template->preview_template
             );
 
