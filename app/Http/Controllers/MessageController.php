@@ -307,6 +307,7 @@ class MessageController extends Controller
             $namaPelanggan = $request->input('name');
             $namaBranch = $request->input('branch_name');
             $kodeBooking = $request->input('booking_code');
+            $noAntrian = $request->input('queue_number');
             $tanggal = $request->input('appointment_date');
             $startTime = $request->input('start_time');
             $endTime = $request->input('end_time');
@@ -317,8 +318,8 @@ class MessageController extends Controller
 
             // Format pesan berdasarkan template
             $message = str_replace(
-                ['{nama-pelanggan}', '{nama-branch}', '{kode-booking}', '{tanggal}', '{jam-mulai}', '{jam-berakhir}', '{nama-layanan}', '{alamat}', '{booking-status}', '{link-branch}'],
-                [$namaPelanggan, $namaBranch, $kodeBooking, $tanggal, $startTime, $endTime, $namaLayanan, $lokasi, $bookingStatus, $linkBranch],
+                ['{nama-pelanggan}', '{nama-branch}', '{kode-booking}', '{no-antrian}', '{tanggal}', '{jam-mulai}', '{jam-berakhir}', '{nama-layanan}', '{alamat}', '{booking-status}', '{link-branch}'],
+                [$namaPelanggan, $namaBranch, $kodeBooking, $noAntrian, $tanggal, $startTime, $endTime, $namaLayanan, $lokasi, $bookingStatus, $linkBranch],
                 $template->preview_template
             );
 
